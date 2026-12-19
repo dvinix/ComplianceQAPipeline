@@ -8,7 +8,3 @@ wheels/
 
 # Virtual environments
 .venv
-.env
-/.env
-ComplianceQAPipeline/.env
-ComplianceQAPipeline/.venv

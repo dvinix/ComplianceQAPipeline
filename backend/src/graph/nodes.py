@@ -1,10 +1,10 @@
 import json
 import os
 import logging
-import re 
+import re  # <--- Added Regex for cleaning
 from typing import Dict, Any, List
 
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from langchain_openai import AzureChatOpenAI, AzureOpenAIEmbeddings
 from langchain_community.vectorstores import AzureSearch
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.messages import SystemMessage, HumanMessage
@@ -66,16 +66,6 @@ def index_video_node(state: VideoAuditState) -> Dict[str, Any]:
             "ocr_text": []
         }
 
-def _get_azure_openai_v1_base_url() -> str:
-    """Normalize AZURE_OPENAI_ENDPOINT to the Azure OpenAI v1 base URL."""
-    endpoint = (os.getenv("AZURE_OPENAI_ENDPOINT") or "").strip().rstrip("/")
-    if not endpoint:
-        raise ValueError("AZURE_OPENAI_ENDPOINT environment variable is not set.")
-    if "/openai/v1" in endpoint:
-        endpoint = endpoint.split("/openai/v1", 1)[0]
-    return f"{endpoint}/openai/v1/"
-
-
 # --- NODE 2: THE COMPLIANCE AUDITOR ---
 def audit_content_node(state: VideoAuditState) -> Dict[str, Any]:
     """
@@ -92,21 +82,16 @@ def audit_content_node(state: VideoAuditState) -> Dict[str, Any]:
             "final_report": "Audit skipped because video processing failed (No Transcript)."
         }
 
-    # Initialize Clients (Azure OpenAI v1 API - no api_version required)
-    azure_base_url = _get_azure_openai_v1_base_url()
-    azure_api_key = os.getenv("AZURE_OPENAI_API_KEY")
-
-    llm = ChatOpenAI(
-        model=os.getenv("AZURE_OPENAI_CHAT_DEPLOYMENT"),
-        base_url=azure_base_url,
-        api_key=azure_api_key,
-        temperature=0.0,
+    # Initialize Clients
+    llm = AzureChatOpenAI(
+        azure_deployment=os.getenv("AZURE_OPENAI_CHAT_DEPLOYMENT"),
+        openai_api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
+        temperature=0.0
     )
 
-    embeddings = OpenAIEmbeddings(
-        model=os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT"),
-        base_url=azure_base_url,
-        api_key=azure_api_key,
+    embeddings = AzureOpenAIEmbeddings(
+        azure_deployment="text-embedding-3-small",
+        openai_api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
     )
 
     vector_store = AzureSearch(
